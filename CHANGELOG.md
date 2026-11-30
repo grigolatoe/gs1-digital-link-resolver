@@ -25,6 +25,13 @@ Test suite 166 to 204.
 - Not decoded: EPC binary strings (`eh` / `ex`, GS1 DL URI Compression
   Technical Standard for EPC binary strings 1.0.0). Such a URI gets a 400 as
   before.
+- Optional OpenTelemetry tracing (#5) behind a new `[otel]` extra. Enabled only
+  when the standard `OTEL_*` variables configure an exporter; otherwise, and
+  whenever the extra is not installed, it is a silent no-op with no behaviour
+  change. One server span per request (continuing an incoming `traceparent`)
+  carries the existing `X-Request-ID` as `resolver.request_id`, plus route,
+  status, outcome and link-type attributes; the `http` validator's outbound
+  call is a child client span that propagates the trace context.
 
 ## [1.2.0] — "Relay" — 2026-11-01
 

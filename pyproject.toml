@@ -24,7 +24,9 @@ dependencies = [
 [project.optional-dependencies]
 # Operators who enable the `schema` or `http` validator need these.
 validators = ["httpx", "jsonschema"]
-dev = ["pytest", "httpx", "httpx2", "jsonschema", "ruff==0.6.9"]
+# Operators who want OpenTelemetry traces; enabled only via OTEL_* env vars.
+otel = ["opentelemetry-api", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"]
+dev = ["pytest", "httpx", "httpx2", "jsonschema", "opentelemetry-sdk", "ruff==0.6.9"]
 
 [project.urls]
 Homepage = "https://github.com/grigolatoe/gs1-digital-link-resolver"
