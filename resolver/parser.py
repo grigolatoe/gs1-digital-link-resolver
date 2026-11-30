@@ -7,6 +7,10 @@ ISO/IEC 18975 candidate text). Two URI shapes are accepted:
   Numeric AI form:   /01/{gtin14}/22/{cpv}/10/{lot}/21/{serial}?linkType=...
   Alpha-coded form:  /gtin/{gtin14}/cpv/{cpv}/lot/{lot}/ser/{serial}
 
+Compressed URIs (partially or fully compressed, GS1 Digital Link Standard
+1.1.4 section 2) are expanded to the numeric AI form by `compression.py`
+first, then parsed the same way.
+
 The full DL-compatible AI table lives in `ai_table.py`. The parser only
 recognises AIs that the standard permits in a DL URI; unknown numeric path
 segments are kept verbatim as qualifiers but flagged via `unknown_ais` so a
@@ -30,6 +34,7 @@ from .ai_table import (
     QUALIFIER_ORDER,
     is_known,
 )
+from .compression import decompress_path
 
 # Regex: numeric AI path segment — /NN.../ followed by value (value cannot
 # contain '/' — qualifiers always live in their own path segments).
@@ -47,6 +52,7 @@ class GS1ParseResult:
     query_params: dict[str, list[str]] = field(default_factory=dict)
     link_type: str | None = None
     unknown_ais: list[tuple[str, str]] = field(default_factory=list)
+    compressed: bool = False  # True if the URI arrived in compressed form
 
     # ---- convenience accessors --------------------------------------------
     @property
@@ -101,6 +107,13 @@ def parse(uri: str) -> GS1ParseResult:
     Accepts both numeric AI form (/01/...) and alpha-coded form (/gtin/...).
     Strips the scheme and host — only the path and query string are parsed.
 
+    A compressed URI is expanded to numeric AI form first; non-GS1 key/value
+    pairs carried inside the compressed string join the query parameters.
+    Uncompressed URIs parse exactly as before. A fully compressed path is only
+    considered when no primary key is found otherwise; the one shape that
+    parsed before and now parses differently is a partially compressed URI
+    (primary key, value, decodable segment), whose segment used to be ignored.
+
     Raises ValueError if the URI exceeds MAX_URI_LENGTH or if no recognised
     primary key is present in the path.
     """
@@ -111,7 +124,15 @@ def parse(uri: str) -> GS1ParseResult:
     path = parsed.path
     query = parse_qs(parsed.query, keep_blank_values=True)
 
-    result = GS1ParseResult(query_params=query)
+    # GS1 DL 1.1.4 section 2.8: try the partially compressed pattern, then
+    # (only if the path has no primary key as it stands) the fully compressed.
+    expanded = decompress_path(path, allow_full=not _has_primary(path))
+    if expanded is not None:
+        path = expanded.path
+        for key, value in expanded.query_pairs:
+            query.setdefault(key, []).append(value)
+
+    result = GS1ParseResult(query_params=query, compressed=expanded is not None)
     result.link_type = query.get("linkType", [None])[0]
 
     # Normalise alpha-coded segments to numeric AI form
@@ -141,6 +162,11 @@ def parse(uri: str) -> GS1ParseResult:
         raise ValueError(f"No recognised primary key in path: {path!r}")
 
     return result
+
+
+def _has_primary(path: str) -> bool:
+    """True if the uncompressed parse would find a primary key in `path`."""
+    return any(ai in PRIMARY_AIS for ai, _ in _AI_PATH_RE.findall(_normalise_alpha(path)))
 
 
 def _normalise_alpha(path: str) -> str:
