@@ -468,6 +468,8 @@ def decompress_path(path: str, *, allow_full: bool = True) -> DecompressedPath |
         primary = _primary_ai(parts[-3]) if len(parts) >= 4 else None
         if primary is not None:  # section 2.8.1, partially compressed
             ai_pairs, other_pairs = decompress_segment(parts[-1])
+            if not ai_pairs and not other_pairs:  # decoded to nothing: not compressed
+                return None
             if any(ai == primary for ai, _ in ai_pairs):
                 return None
             pairs = [(primary, parts[-2])] + [(ai, quote(v, safe="")) for ai, v in ai_pairs]

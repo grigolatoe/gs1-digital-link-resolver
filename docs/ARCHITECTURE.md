@@ -333,7 +333,10 @@ or a verifiable-credentials issuer. The resolver:
   publisher concern, not a routing concern.
 - Does **not** decode EPC binary strings carried in compressed URIs (headers
   `7A`/`7B`, prefixes `eh`/`ex`, GS1 DL URI Compression Technical Standard for
-  EPC binary strings 1.0.0): that needs the EPC Tag Data Standard tables. Other
+  EPC binary strings 1.0.0): that needs the EPC Tag Data Standard tables. Note
+  that GS1 DL 1.1.4 section 2.1 calls the other scheme (the one decoded here)
+  legacy, and approves only the EPC binary forms for open supply chains; it is
+  decoded so that URIs which use it still resolve. Other
   compressed GS1 Digital Link URIs *are* decoded (see Layer 1, "Compressed
   URIs"); scoped out of 1.0, added in the release after 1.2.0.
 

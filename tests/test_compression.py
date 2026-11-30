@@ -261,6 +261,12 @@ class TestAdditivity:
         assert decompress_path(uri.split("?")[0], allow_full=False) is None
         assert parse(uri).compressed is False
 
+    @pytest.mark.parametrize("segment", ["4-word", "A", "0A"])
+    def test_segment_that_decodes_to_nothing_is_not_compressed(self, segment):
+        # A hand-over header (1110xxxx, flowchart D7) or a short segment stops
+        # the decoder before any AI: that is no compressed data at all.
+        assert parse(f"/01/09506000134352/{segment}").compressed is False
+
     def test_value_that_looks_compressed_is_left_alone(self):
         r = parse("/01/09780345418913/21/DhNOmDj3Bji3lh4")
         assert r.compressed is False
