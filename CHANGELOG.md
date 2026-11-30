@@ -25,6 +25,13 @@ Test suite 166 to 204.
 - Not decoded: EPC binary strings (`eh` / `ex`, GS1 DL URI Compression
   Technical Standard for EPC binary strings 1.0.0). Such a URI gets a 400 as
   before.
+- Keyless cosign (sigstore) signing in parallel to the PGP release signature
+  (#6). A new `cosign-sign` workflow, dispatched from `main` with a release
+  tag, verifies the PGP-signed manifest, then signs the container image by
+  digest (signature stored in GHCR) and the manifest as a blob (bundle
+  attached to the release as `SIGNATURES-vX.Y.Z.txt.sigstore.json`).
+  `SIGNING.md` documents `cosign verify` and `cosign verify-blob`. PGP
+  verification is unchanged.
 
 ## [1.2.0] — "Relay" — 2026-11-01
 
