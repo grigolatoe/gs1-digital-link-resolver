@@ -50,6 +50,15 @@ well_known:
   name: "Example DPP Resolver"
   # resolver_root: "https://id.example.com"
   # supported_primary_keys: ["01", "8003"]
+  #
+  # Values of the `context` query parameter (?context=...) your link targets
+  # act on. The resolver itself does not match on `context`: declare values
+  # only if a target uses them, e.g. via forward_query: ["context"] on a route.
+  # Values from the GS1-Conformant Resolver Standard, section 3 example:
+  # supported_context_values_enumerated: ["dscsaSaleableReturn"]
+  # supported_context_values_external:
+  #   - nameOfList: "ISO-3166 Alpha-2"
+  #     url: "https://en.wikipedia.org/wiki/List_of_ISO_3166_country_codes"
   contact:
     fn: "Example Brand B.V."
     hasAddress:
