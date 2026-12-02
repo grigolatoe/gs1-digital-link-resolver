@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from . import tracing
 from .parser import GS1ParseResult
 
 
@@ -281,10 +282,16 @@ class HttpValidator:
             "attributes": parsed.attributes,
             "target_url": target_url,
         }
+        # With tracing enabled the client span injects `traceparent` into
+        # `headers`; otherwise it stays empty and the call is unchanged.
+        headers: dict[str, str] = {}
         try:
-            resp = httpx.post(self.endpoint, json=payload, timeout=self.timeout)
-            resp.raise_for_status()
-            data = resp.json()
+            with tracing.client_span("POST", self.endpoint, headers) as span:
+                extra = {"headers": headers} if headers else {}
+                resp = httpx.post(self.endpoint, json=payload, timeout=self.timeout, **extra)
+                span.set_attribute("http.response.status_code", resp.status_code)
+                resp.raise_for_status()
+                data = resp.json()
         except (httpx.HTTPError, ValueError) as exc:
             return ValidationResult(
                 ok=True,
