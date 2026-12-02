@@ -270,3 +270,34 @@ class TestAdditivity:
         r = parse("/01/09780345418913/21/DhNOmDj3Bji3lh4")
         assert r.compressed is False
         assert r.serial_number == "DhNOmDj3Bji3lh4"
+
+
+# Independent pairs from a second implementation, the Trust Codes gs1-compression
+# library that GS1's own toolkit README points to
+# (https://github.com/TrustCodes/gs1-compression, tests/compress and
+# tests/decompress test_core_functions.py). Read as data, not run. Compared as
+# (AI, value) sets: that library writes data attributes in the query string,
+# this resolver keeps them in the path (see TestSection28Patterns).
+TRUST_CODES_PAIRS = [
+    ("/ARHKVAdpQg", {("01", "09780345418913")}),
+    ("/AQnYUc1gmiERBhQ0ytiyZuAGOLc1TXgpNWCv1",
+     {("01", "05412345000013"), ("10", "ABC%26%2B123"), ("7003", "1903061658"), ("k1", "v1")}),
+    ("/ABeRcNWtKMPA", {("00", "106141412345678908")}),
+    ("/QUCO_anbfA", {("414", "0614141123452")}),
+    ("/JAaasHt_dNNt4ADESMALumsUfMAm34", {("8003", "09421012301014f9804dbf"), ("240", "qwe390023")}),
+    ("/AREjalurbiAUO-cgohCz45Z67b8A",
+     {("01", "09421902960055"), ("10", "2010005828"), ("21", "xyz1234")}),
+    ("/AQEd-1O2-GIGAD6A", {("01", "00614141123452"), ("3103", "000500")}),
+    ("/AQnYUc1gmiCNV4JGYgYAF6ckaEPg",
+     {("01", "05412345000013"), ("10", "ABC123"), ("3103", "000189"), ("3923", "2172")}),
+    ("/AQEd-1O2-A", {("01", "00614141123452")}),
+]
+
+
+@pytest.mark.parametrize("compressed, expected", TRUST_CODES_PAIRS)
+def test_matches_trust_codes_decompression(compressed, expected):
+    r = decompress_path(compressed)
+    assert r is not None
+    segs = r.path.strip("/").split("/")
+    got = set(zip(segs[0::2], segs[1::2], strict=True)) | set(r.query_pairs)
+    assert got == expected
