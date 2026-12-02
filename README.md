@@ -166,6 +166,43 @@ An invalid block — an unknown key, a value that is not a GS1 primary key, a
 wrong type — fails the service at **startup**, so a non-conformant description
 file never reaches a running resolver.
 
+**Context values.** A request may carry a `context` query parameter
+(`?context=CH`) to choose between links of the same link type, for example by
+territory or regulatory profile. The resolver does not match on it; a route
+can pass it on with `forward_query: ["context"]`. If your targets act on it,
+declare the values they recognise, as a plain list, as external lists
+(`nameOfList` and `url`), or both:
+
+```yaml
+well_known:
+  resolver_root: "https://id.example.com"
+  supported_context_values_enumerated: ["dscsaSaleableReturn"]
+  supported_context_values_external:
+    - nameOfList: "ISO-3166 Alpha-2"
+      url: "https://en.wikipedia.org/wiki/List_of_ISO_3166_country_codes"
+```
+
+With one `gtin_prefix` route, `GET /.well-known/gs1resolver` then returns
+(whitespace condensed):
+
+```json
+{
+  "resolverRoot": "https://id.example.com",
+  "supportedPrimaryKeys": ["01"],
+  "supportedContextValuesEnumerated": ["dscsaSaleableReturn"],
+  "supportedContextValuesExternal": [
+    {
+      "nameOfList": "ISO-3166 Alpha-2",
+      "url": "https://en.wikipedia.org/wiki/List_of_ISO_3166_country_codes"
+    }
+  ]
+}
+```
+
+The values are the ones in the standard's own description-file example
+(GS1-Conformant Resolver Standard, section 3). Both fields are optional; leave
+them out if no target acts on `context`.
+
 ## DPP validator hook
 
 The resolver supports a pluggable validator that runs at resolve time and reports its outcome in the link-set response under `gs1:validationStatus`. Four implementations ship in-tree:
