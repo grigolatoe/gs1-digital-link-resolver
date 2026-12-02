@@ -1,4 +1,3 @@
-# provenance: created by claude-opus-5-5 on 2026-11-30T08:40:59Z
 """
 Compressed GS1 Digital Link URIs (GS1 Digital Link Standard 1.1.4, section 2).
 

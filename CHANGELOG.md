@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Backward compatible: uncompressed URIs parse exactly as before. The only shape
 whose result changes is a partially compressed URI, whose trailing compressed
 segment was previously ignored and is now decoded.
-Test suite 166 to 201.
+Test suite 166 to 204.
 
 ### Added
 

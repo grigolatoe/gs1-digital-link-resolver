@@ -1,4 +1,3 @@
-# provenance: created by claude-opus-5-5 on 2026-11-30T08:39:46Z
 """
 compression.py: decompression of compressed GS1 Digital Link URIs
 
