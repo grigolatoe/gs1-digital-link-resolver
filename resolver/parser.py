@@ -161,7 +161,33 @@ def parse(uri: str) -> GS1ParseResult:
     if not primary_set:
         raise ValueError(f"No recognised primary key in path: {path!r}")
 
+    _read_query_attributes(result)
     return result
+
+
+def _read_query_attributes(result: GS1ParseResult) -> None:
+    """
+    Copy data attributes carried in the query string into `result.attributes`.
+
+    GS1 Digital Link puts data attributes (expiry, net weight, ...) in the
+    query string, e.g. ``/01/{gtin}/10/{lot}?17=251231``. They stay in
+    `query_params` too, so routes can still forward them. Only AIs the table
+    classes as data attributes are read; a qualifier or primary key in the
+    query is not part of the identifier and is left alone.
+
+    Raises ValueError when one AI carries two different values, whether
+    repeated in the query or given in both the path and the query: the
+    resolver cannot tell which one the link means.
+    """
+    for key, values in result.query_params.items():
+        if not is_known(key) or AI_TO_SPEC[key].category.value != "attribute":
+            continue
+        distinct = set(values)
+        if key in result.attributes:
+            distinct.add(result.attributes[key])
+        if len(distinct) > 1:
+            raise ValueError(f"AI ({key}) has more than one value: {sorted(distinct)!r}")
+        result.attributes[key] = distinct.pop()
 
 
 def _has_primary(path: str) -> bool:
