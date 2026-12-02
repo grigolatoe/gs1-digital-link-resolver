@@ -280,16 +280,22 @@ class TestAdditivity:
 # this resolver keeps them in the path (see TestSection28Patterns).
 TRUST_CODES_PAIRS = [
     ("/ARHKVAdpQg", {("01", "09780345418913")}),
-    ("/AQnYUc1gmiERBhQ0ytiyZuAGOLc1TXgpNWCv1",
-     {("01", "05412345000013"), ("10", "ABC%26%2B123"), ("7003", "1903061658"), ("k1", "v1")}),
+    (
+        "/AQnYUc1gmiERBhQ0ytiyZuAGOLc1TXgpNWCv1",
+        {("01", "05412345000013"), ("10", "ABC%26%2B123"), ("7003", "1903061658"), ("k1", "v1")},
+    ),
     ("/ABeRcNWtKMPA", {("00", "106141412345678908")}),
     ("/QUCO_anbfA", {("414", "0614141123452")}),
     ("/JAaasHt_dNNt4ADESMALumsUfMAm34", {("8003", "09421012301014f9804dbf"), ("240", "qwe390023")}),
-    ("/AREjalurbiAUO-cgohCz45Z67b8A",
-     {("01", "09421902960055"), ("10", "2010005828"), ("21", "xyz1234")}),
+    (
+        "/AREjalurbiAUO-cgohCz45Z67b8A",
+        {("01", "09421902960055"), ("10", "2010005828"), ("21", "xyz1234")},
+    ),
     ("/AQEd-1O2-GIGAD6A", {("01", "00614141123452"), ("3103", "000500")}),
-    ("/AQnYUc1gmiCNV4JGYgYAF6ckaEPg",
-     {("01", "05412345000013"), ("10", "ABC123"), ("3103", "000189"), ("3923", "2172")}),
+    (
+        "/AQnYUc1gmiCNV4JGYgYAF6ckaEPg",
+        {("01", "05412345000013"), ("10", "ABC123"), ("3103", "000189"), ("3923", "2172")},
+    ),
     ("/AQEd-1O2-A", {("01", "00614141123452")}),
 ]
 
