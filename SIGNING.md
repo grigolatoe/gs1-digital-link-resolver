@@ -68,14 +68,71 @@ mismatched digest — **do not run the image**. Open an issue at
 <https://github.com/grigolatoe/gs1-digital-link-resolver/issues> and we
 will investigate.
 
-## Why PGP instead of cosign
+## Keyless cosign signature (sigstore), in parallel
 
-Cosign / sigstore would be a strictly better long-term answer: it
-publishes signatures into the OCI registry alongside the image and
-supports keyless OIDC verification. We may add a parallel cosign trust
-anchor in a later release.
+From the first release signed after this section was added, the same
+release also carries a keyless [sigstore](https://www.sigstore.dev/)
+signature. It is an **additional** trust anchor: the PGP procedure above
+is unchanged and remains sufficient on its own.
 
-For v0.2.0 we picked PGP because:
+The GitHub Actions workflow
+[`.github/workflows/cosign-sign.yml`](.github/workflows/cosign-sign.yml)
+is dispatched from `main` by the maintainer after the PGP-signed manifest
+is attached to the release. It first verifies the PGP signature and checks
+that the registry serves the digest the manifest lists, and only then
+signs, with a short-lived certificate tied to that workflow:
+
+- the **container image**, by digest; the signature is stored in GHCR
+  next to the image;
+- the **manifest** `SIGNATURES-vX.Y.Z.txt`, as a blob; the sigstore bundle
+  (signature, certificate and transparency-log proof) is attached to the
+  release as `SIGNATURES-vX.Y.Z.txt.sigstore.json`.
+
+Both signatures are recorded in the public Rekor transparency log. There
+is no long-lived cosign key to trust: verification pins the identity of
+the signing workflow and the GitHub Actions OIDC issuer.
+
+### How to verify with cosign
+
+Requires [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+v2.4 or later.
+
+```bash
+RELEASE=vX.Y.Z
+IDENTITY=https://github.com/grigolatoe/gs1-digital-link-resolver/.github/workflows/cosign-sign.yml@refs/heads/main
+ISSUER=https://token.actions.githubusercontent.com
+
+# 1. Download the manifest and its sigstore bundle from the release page.
+gh release download "$RELEASE" \
+  --repo grigolatoe/gs1-digital-link-resolver \
+  --pattern "SIGNATURES-${RELEASE}.txt" \
+  --pattern "SIGNATURES-${RELEASE}.txt.sigstore.json"
+
+# 2. Verify the manifest blob.
+cosign verify-blob "SIGNATURES-${RELEASE}.txt" \
+  --bundle "SIGNATURES-${RELEASE}.txt.sigstore.json" \
+  --certificate-identity "$IDENTITY" \
+  --certificate-oidc-issuer "$ISSUER"
+# Expected: Verified OK
+
+# 3. Verify the image, by the digest listed in the manifest.
+DIGEST=$(awk -v ref="ghcr.io/grigolatoe/gs1-digital-link-resolver:${RELEASE#v}" \
+  '$1 == ref { print $2 }' "SIGNATURES-${RELEASE}.txt")
+cosign verify "ghcr.io/grigolatoe/gs1-digital-link-resolver@${DIGEST}" \
+  --certificate-identity "$IDENTITY" \
+  --certificate-oidc-issuer "$ISSUER"
+# Expected: "The cosign claims were validated" and a JSON payload whose
+#           docker-manifest-digest equals ${DIGEST}.
+```
+
+Verify by digest, never by tag: a tag can be moved, a digest cannot.
+Releases up to and including v1.2.0 were published before this workflow
+existed and carry only the PGP signature, unless a `.sigstore.json` asset
+appears on their release page.
+
+## Why PGP first, cosign alongside
+
+PGP stays the primary anchor because:
 
 - The key already anchors the maintainer's identity for the NLnet
   application and for the project's GitHub commits, so verifiers don't
@@ -83,8 +140,13 @@ For v0.2.0 we picked PGP because:
 - Verification needs only `gpg`, which every Linux/macOS developer and
   every EU public-sector security review already has installed.
 - Detached signatures over a plain-text manifest are auditable by
-  hand — anyone can read what was signed without running additional
+  hand: anyone can read what was signed without running additional
   tooling.
+
+Cosign adds what PGP cannot: the image signature lives in the OCI
+registry next to the image, so admission controllers (for example
+Kyverno or the sigstore policy-controller) can enforce it at deploy
+time, and every signature is in a public transparency log.
 
 ## Reproducing a signing run (maintainer notes)
 
@@ -114,4 +176,13 @@ gpg --verify "SIGNATURES-${RELEASE}.txt.asc" "SIGNATURES-${RELEASE}.txt"
 gh release upload "$RELEASE" \
   "SIGNATURES-${RELEASE}.txt" \
   "SIGNATURES-${RELEASE}.txt.asc"
+```
+
+After the PGP manifest and `.asc` are uploaded, add the keyless
+signatures by dispatching the cosign workflow from `main`:
+
+```bash
+gh workflow run cosign-sign.yml \
+  --repo grigolatoe/gs1-digital-link-resolver \
+  --ref main -f tag="$RELEASE"
 ```

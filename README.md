@@ -86,6 +86,11 @@ docker pull ghcr.io/grigolatoe/gs1-digital-link-resolver:1.2.0
 # The digest reported by docker must match the one in SIGNATURES-v1.2.0.txt.
 ```
 
+Releases signed after v1.2.0 also carry a keyless cosign (sigstore)
+signature on the image and on the manifest, in parallel to PGP. The
+`cosign verify` and `cosign verify-blob` commands are in
+[SIGNING.md](SIGNING.md#keyless-cosign-signature-sigstore-in-parallel).
+
 ## Configuration
 
 ```yaml

@@ -48,6 +48,13 @@ Test suite 166 to 237.
   carries the existing `X-Request-ID` as `resolver.request_id`, plus route,
   status, outcome and link-type attributes; the `http` validator's outbound
   call is a child client span that propagates the trace context.
+- Keyless cosign (sigstore) signing in parallel to the PGP release signature
+  (#6). A new `cosign-sign` workflow, dispatched from `main` with a release
+  tag, verifies the PGP-signed manifest, then signs the container image by
+  digest (signature stored in GHCR) and the manifest as a blob (bundle
+  attached to the release as `SIGNATURES-vX.Y.Z.txt.sigstore.json`).
+  `SIGNING.md` documents `cosign verify` and `cosign verify-blob`. PGP
+  verification is unchanged.
 
 ## [1.2.0] — "Relay" — 2026-11-01
 

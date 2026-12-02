@@ -1,0 +1,140 @@
+name: cosign-sign
+
+# Keyless sigstore signing, in parallel to the PGP release signature.
+#
+# Releases are cut and PGP-signed by hand (see SIGNING.md). Once
+# SIGNATURES-vX.Y.Z.txt and its .asc are attached to the GitHub Release,
+# the maintainer dispatches this workflow from main with the release tag.
+# It refuses to sign anything the PGP signature does not already cover:
+#
+#   1. download the manifest, its .asc and signing-key.asc from the release;
+#   2. check the key fingerprint and verify the PGP signature;
+#   3. read the image digest from the manifest and check the registry agrees;
+#   4. cosign-sign the image by digest (signature stored in GHCR);
+#   5. cosign-sign the manifest as a blob and attach the sigstore bundle
+#      (SIGNATURES-vX.Y.Z.txt.sigstore.json) to the release.
+#
+# The signing certificate identity is this file on refs/heads/main, which is
+# what SIGNING.md tells verifiers to pin.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to sign (for example v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosign-sign-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/grigolatoe/gs1-digital-link-resolver
+  PGP_FINGERPRINT: 47DE71F021C986123851E8AD65A8E29C92A63D38
+
+jobs:
+  sign:
+    name: cosign sign (image + manifest)
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write   # upload the sigstore bundle to the release
+      packages: write   # push the image signature to GHCR
+      id-token: write   # keyless OIDC signing certificate from Fulcio
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag must look like vX.Y.Z, got '$TAG'"
+            exit 1
+          fi
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.5
+
+      - name: Download the PGP-signed manifest
+        run: |
+          gh release download "$TAG" \
+            --pattern "SIGNATURES-${TAG}.txt" \
+            --pattern "SIGNATURES-${TAG}.txt.asc" \
+            --pattern "signing-key.asc"
+          ls -l
+
+      - name: Verify the PGP signature first
+        run: |
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          gpg --batch --import signing-key.asc
+          if ! gpg --batch --with-colons --fingerprint \
+               | grep -q "^fpr:::::::::${PGP_FINGERPRINT}:$"; then
+            echo "::error::signing-key.asc does not carry ${PGP_FINGERPRINT}"
+            exit 1
+          fi
+          gpg --batch --status-fd 1 --verify \
+              "SIGNATURES-${TAG}.txt.asc" "SIGNATURES-${TAG}.txt" \
+            | tee gpg-status.txt
+          grep -q "^\[GNUPG:\] VALIDSIG ${PGP_FINGERPRINT} " gpg-status.txt
+
+      - name: Read the image digest from the manifest
+        id: digest
+        run: |
+          VERSION="${TAG#v}"
+          DIGEST="$(awk -v ref="${IMAGE}:${VERSION}" '$1 == ref { print $2 }' \
+                    "SIGNATURES-${TAG}.txt")"
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::no digest for ${IMAGE}:${VERSION} in the manifest"
+            exit 1
+          fi
+          REMOTE="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" \
+                    --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          if [[ "$REMOTE" != "$DIGEST" ]]; then
+            echo "::error::registry has ${REMOTE}, manifest says ${DIGEST}"
+            exit 1
+          fi
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign the container image (keyless)
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | cosign login ghcr.io \
+            --username "$ACTOR" --password-stdin
+          cosign sign --yes \
+            --annotations "release=${TAG}" \
+            "${IMAGE}@${DIGEST}"
+
+      - name: Sign the manifest as a blob (keyless)
+        run: |
+          cosign sign-blob --yes \
+            --bundle "SIGNATURES-${TAG}.txt.sigstore.json" \
+            "SIGNATURES-${TAG}.txt"
+
+      - name: Self-check both signatures
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/cosign-sign.yml@refs/heads/main
+          ISSUER: https://token.actions.githubusercontent.com
+        run: |
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$ISSUER" > /dev/null
+          cosign verify-blob "SIGNATURES-${TAG}.txt" \
+            --bundle "SIGNATURES-${TAG}.txt.sigstore.json" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$ISSUER"
+
+      - name: Attach the sigstore bundle to the release
+        run: |
+          gh release upload "$TAG" --clobber \
+            "SIGNATURES-${TAG}.txt.sigstore.json"
