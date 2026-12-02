@@ -1,4 +1,3 @@
-# provenance: created by claude-opus-5 on 2026-09-04T17:15:58Z
 """
 wellknown.py — the GS1 resolver description file (`/.well-known/gs1resolver`)
 

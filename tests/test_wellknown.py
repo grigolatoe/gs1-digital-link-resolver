@@ -1,4 +1,3 @@
-# provenance: created by claude-opus-5 on 2026-09-04T17:17:13Z
 """
 Tests for the GS1 resolver description file (`/.well-known/gs1resolver`).
 
