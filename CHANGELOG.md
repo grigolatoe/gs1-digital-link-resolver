@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Backward compatible: uncompressed URIs parse exactly as before. The only shape
-whose result changes is a partially compressed URI, whose trailing compressed
-segment was previously ignored and is now decoded.
-Test suite 166 to 204.
+Three shapes parse differently from 1.2.0: a partially compressed URI, whose
+trailing compressed segment was previously ignored and is now decoded, and a
+URI with data attributes in the query string, which now fill `attributes`
+(and a conflicting value now gets a 400). A measure AI (310n to 369n) in
+the path is now an attribute rather than an unknown AI.
+Test suite 166 to 237.
 
 ### Added
 
@@ -22,9 +24,30 @@ Test suite 166 to 204.
   header and non-GS1 key/value pairs (returned as query parameters). New
   module `resolver/compression.py`, no new dependency. `GS1ParseResult` gains
   `compressed: bool`.
+- **Data attributes in the query string** are read into `attributes`, as GS1
+  Digital Link writes them (`/01/{gtin}/10/{lot}?17=251231`). Until now only
+  the non-standard path form (`/01/{gtin}/17/251231`) filled `attributes`, so
+  `expiry_date`, template variables and `canonicalise()` missed a
+  standard-form expiry. The values stay in `query_params`, so `forward_query`
+  is unchanged. One AI with two different values (repeated in the query, or
+  in both path and query) is refused as ambiguous. Only AIs the table classes
+  as data attributes are read.
+- **Weight and measure AIs 310n to 369n** (net weight, dimensions, area,
+  volume; trade and logistic, metric and imperial) in `resolver/ai_table.py`:
+  318 data attributes, fixed six digits, n = decimals. Previously a link such
+  as `/01/{gtin}/3103/000189` put 3103 in `unknown_ais` and the GS1 validator
+  warned about it; it is now an attribute and the warning is gone. GS1 has no
+  alpha name for these, so the name is the numeric AI.
 - Not decoded: EPC binary strings (`eh` / `ex`, GS1 DL URI Compression
   Technical Standard for EPC binary strings 1.0.0). Such a URI gets a 400 as
   before.
+- Optional OpenTelemetry tracing (#5) behind a new `[otel]` extra. Enabled only
+  when the standard `OTEL_*` variables configure an exporter; otherwise, and
+  whenever the extra is not installed, it is a silent no-op with no behaviour
+  change. One server span per request (continuing an incoming `traceparent`)
+  carries the existing `X-Request-ID` as `resolver.request_id`, plus route,
+  status, outcome and link-type attributes; the `http` validator's outbound
+  call is a child client span that propagates the trace context.
 - Keyless cosign (sigstore) signing in parallel to the PGP release signature
   (#6). A new `cosign-sign` workflow, dispatched from `main` with a release
   tag, verifies the PGP-signed manifest, then signs the container image by

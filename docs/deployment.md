@@ -229,6 +229,10 @@ Roll out config changes with `kubectl rollout restart deployment/gs1-resolver`
         - targets: ["resolver:8080"]
   ```
 
+- **Tracing (optional):** install the `[otel]` extra and set the standard
+  `OTEL_*` variables (for example `OTEL_EXPORTER_OTLP_ENDPOINT`) to export
+  OpenTelemetry traces; see the README section "Tracing". Off by default.
+
 ## Scaling & performance
 
 - **Stateless → replicate freely.** Run N replicas behind any L7/L4 load

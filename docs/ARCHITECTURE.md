@@ -284,6 +284,22 @@ to resolve. Hard failures (corrupt URI, failing GTIN check digit, no
 route match) are still hard failures — they happen at Layer 1 / 2,
 before the validator ever runs.
 
+## Observability
+
+Three signals, in increasing order of what they cost the core install.
+Structured JSON access logs and the `X-Request-ID` header (caller-supplied or
+generated) come from the middleware in `app.py`. Prometheus `/metrics` is a
+dependency-free text exposition in `metrics.py`. OpenTelemetry tracing in
+`tracing.py` is optional, behind the `[otel]` extra, and follows the same rule
+as the `schema` and `http` validators: the package is imported lazily, and if it
+is absent, or the `OTEL_*` variables do not configure an exporter, every
+tracing helper is a no-op and behaviour is unchanged. When enabled, the
+middleware opens one server span per request and the `http` validator opens a
+child client span that propagates the trace downstream. The span carries the
+existing request id as `resolver.request_id` rather than a second correlation
+identifier, so a log line, a response header and a trace can be joined on one
+value.
+
 ## Standards references
 
 | Standard / spec                                                  | Where it's enforced                          |

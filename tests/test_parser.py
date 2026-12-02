@@ -67,3 +67,64 @@ def test_parse_accepts_uri_at_limit():
     serial = "A" * (MAX_URI_LENGTH - len("/01/09780345418913/21/"))
     result = parse("/01/09780345418913/21/" + serial)
     assert result.serial_number == serial
+
+
+# --- Data attributes in the query string ------------------------------------
+
+
+def test_query_data_attributes_are_read_as_attributes():
+    r = parse("/01/09506000134352/10/ABC?17=251231&7003=2512312359&linkType=gs1:pip")
+    assert r.attributes == {"17": "251231", "7003": "2512312359"}
+    assert r.expiry_date == "251231"
+    # still available for forward_query
+    assert r.query_params["17"] == ["251231"]
+    assert r.as_dict()["expiry"] == "251231"
+
+
+def test_query_and_path_attribute_agree():
+    r = parse("/01/09506000134352/17/251231?17=251231")
+    assert r.attributes == {"17": "251231"}
+
+
+def test_query_and_path_attribute_conflict_is_rejected():
+    with pytest.raises(ValueError, match="more than one value"):
+        parse("/01/09506000134352/17/251231?17=260101")
+
+
+def test_repeated_query_attribute_with_two_values_is_rejected():
+    with pytest.raises(ValueError, match="more than one value"):
+        parse("/01/09506000134352?17=251231&17=260101")
+
+
+def test_query_qualifier_and_non_ai_keys_are_not_attributes():
+    r = parse("/01/09506000134352?21=XYZ&foo=bar&9999=1")
+    assert r.attributes == {}
+    assert r.serial_number is None
+
+
+# --- Measure AIs 310n to 369n -------------------------------------------------
+
+
+def test_measure_ais_are_known_data_attributes():
+    from resolver.ai_table import AI_TO_SPEC, AICategory
+    from resolver.compression import _MEASURE_GROUPS
+
+    for group in _MEASURE_GROUPS.split():
+        for n in range(6):
+            spec = AI_TO_SPEC[f"{group}{n}"]
+            assert spec.category is AICategory.ATTRIBUTE
+            assert spec.fixed_length == 6
+    assert "3106" not in AI_TO_SPEC  # n is 0 to 5 only
+    assert "317" + "0" not in AI_TO_SPEC  # 317n is not a measure group
+
+
+def test_measure_ai_in_path_is_an_attribute_not_unknown():
+    r = parse("/01/09506000134352/10/ABC/3103/000189")
+    assert r.attributes == {"3103": "000189"}
+    assert r.unknown_ais == []
+    assert r.as_dict()["3103"] == "000189"
+
+
+def test_measure_ai_in_query_is_an_attribute():
+    r = parse("/01/09506000134352?3103=000189")
+    assert r.attributes == {"3103": "000189"}

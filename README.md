@@ -230,6 +230,29 @@ validator:
 
 Operators can also implement the `Validator` protocol themselves. Validation outcomes are advisory — failures are surfaced in the response but never block resolution; any validator-side error (unreachable endpoint, unparseable body, missing optional dependency) degrades to a soft warning.
 
+## Tracing (OpenTelemetry, optional)
+
+Operators who run the resolver as one hop in a larger DPP request path can
+emit OpenTelemetry traces. It is off by default and needs the optional extra:
+
+```bash
+pip install '.[otel]'   # opentelemetry-api, -sdk and the OTLP/HTTP exporter
+```
+
+Tracing turns on only when the standard `OTEL_*` variables configure an
+exporter; without the extra, or without the variables, it is a silent no-op.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
+OTEL_SERVICE_NAME=gs1-resolver \
+uvicorn resolver.app:app --host 0.0.0.0 --port 8080
+```
+
+- Enabled by `OTEL_TRACES_EXPORTER` (`otlp` or `console`) or by `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`; `OTEL_SDK_DISABLED=true` or `OTEL_TRACES_EXPORTER=none` keep it off.
+- Other standard variables (`OTEL_TRACES_SAMPLER`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_PROPAGATORS`) apply as usual. A tracer provider already installed by `opentelemetry-instrument` is reused.
+- One server span per request (`/healthz` and `/metrics` excluded), continuing an incoming W3C `traceparent`. Attributes: `http.request.method`, `http.route`, `url.path`, `http.response.status_code`, `resolver.outcome`, `gs1.primary_ai`, `gs1.link_type`, and `resolver.request_id`, the same id returned in `X-Request-ID`.
+- The `http` validator's outbound call is a child client span, and the trace context travels to the validator in its request headers.
+
 ## Project status
 
 **Stable — 1.1.** The configuration schema and HTTP contract are stable under

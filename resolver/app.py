@@ -36,7 +36,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
 from . import __version__ as _package_version
-from . import metrics
+from . import metrics, tracing
 from .linkset import build_jsonld, build_linkset, default_link_href
 from .logging_config import configure_logging
 from .negotiate import select_media_type
@@ -64,6 +64,9 @@ app = FastAPI(
     license_info={"name": "Apache 2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0"},
 )
 metrics.set_version(VERSION)
+# Optional OpenTelemetry tracing: a silent no-op unless the [otel] extra is
+# installed and OTEL_* environment variables configure an exporter.
+tracing.init()
 
 
 @app.middleware("http")
@@ -72,7 +75,15 @@ async def request_context(request: Request, call_next):
     access-log line, and echo the id back in the X-Request-ID header."""
     request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
     start = time.monotonic()
-    response = await call_next(request)
+    if tracing.enabled() and request.url.path not in _LOG_EXCLUDE:
+        with tracing.server_span(request.method, request.headers) as span:
+            span.set_attribute("url.path", request.url.path)
+            span.set_attribute("resolver.request_id", request_id)
+            response = await call_next(request)
+            route = getattr(request.scope.get("route"), "path", None)
+            tracing.finish_server_span(span, response.status_code, route)
+    else:
+        response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
     if request.url.path not in _LOG_EXCLUDE:
         _access_log.info(
@@ -140,10 +151,18 @@ async def resolve(path: str, request: Request) -> Response:
     try:
         parsed = parse(uri)
     except ValueError as e:
+        tracing.set_attributes({"resolver.outcome": "bad_request"})
         metrics.record_request("bad_request", time.monotonic() - start)
         return JSONResponse({"error": str(e)}, status_code=400)
 
+    tracing.set_attributes(
+        {
+            "gs1.primary_ai": parsed.primary_ai,
+            "gs1.link_type": parsed.link_type,
+        }
+    )
     if parsed.gtin and not validate_gtin14(parsed.gtin):
+        tracing.set_attributes({"resolver.outcome": "bad_request"})
         metrics.record_request("bad_request", time.monotonic() - start)
         return JSONResponse(
             {"error": f"Invalid GTIN-14 check digit: {parsed.gtin}"},
@@ -152,6 +171,7 @@ async def resolve(path: str, request: Request) -> Response:
 
     result = get_router().resolve(parsed)
     if result is None:
+        tracing.set_attributes({"resolver.outcome": "not_found"})
         metrics.record_request("not_found", time.monotonic() - start)
         return JSONResponse({"error": "No route found for this identifier"}, status_code=404)
 
@@ -178,9 +198,11 @@ async def resolve(path: str, request: Request) -> Response:
 
     if chosen == "text/html":
         href = default_link_href(linkset) or target
+        tracing.set_attributes({"resolver.outcome": "redirect"})
         metrics.record_request("redirect", time.monotonic() - start)
         return RedirectResponse(url=href, status_code=302)
 
+    tracing.set_attributes({"resolver.outcome": "resolved", "resolver.media_type": chosen})
     metrics.record_request("resolved", time.monotonic() - start)
     if chosen == "application/ld+json":
         return JSONResponse(build_jsonld(linkset), media_type="application/ld+json")
