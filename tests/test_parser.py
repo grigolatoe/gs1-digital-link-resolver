@@ -67,3 +67,36 @@ def test_parse_accepts_uri_at_limit():
     serial = "A" * (MAX_URI_LENGTH - len("/01/09780345418913/21/"))
     result = parse("/01/09780345418913/21/" + serial)
     assert result.serial_number == serial
+
+
+# --- Data attributes in the query string ------------------------------------
+
+
+def test_query_data_attributes_are_read_as_attributes():
+    r = parse("/01/09506000134352/10/ABC?17=251231&7003=2512312359&linkType=gs1:pip")
+    assert r.attributes == {"17": "251231", "7003": "2512312359"}
+    assert r.expiry_date == "251231"
+    # still available for forward_query
+    assert r.query_params["17"] == ["251231"]
+    assert r.as_dict()["expiry"] == "251231"
+
+
+def test_query_and_path_attribute_agree():
+    r = parse("/01/09506000134352/17/251231?17=251231")
+    assert r.attributes == {"17": "251231"}
+
+
+def test_query_and_path_attribute_conflict_is_rejected():
+    with pytest.raises(ValueError, match="more than one value"):
+        parse("/01/09506000134352/17/251231?17=260101")
+
+
+def test_repeated_query_attribute_with_two_values_is_rejected():
+    with pytest.raises(ValueError, match="more than one value"):
+        parse("/01/09506000134352?17=251231&17=260101")
+
+
+def test_query_qualifier_and_non_ai_keys_are_not_attributes():
+    r = parse("/01/09506000134352?21=XYZ&foo=bar&9999=1")
+    assert r.attributes == {}
+    assert r.serial_number is None
