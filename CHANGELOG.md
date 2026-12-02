@@ -12,7 +12,7 @@ trailing compressed segment was previously ignored and is now decoded, and a
 URI with data attributes in the query string, which now fill `attributes`
 (and a conflicting value now gets a 400). A measure AI (310n to 369n) in
 the path is now an attribute rather than an unknown AI.
-Test suite 166 to 221.
+Test suite 166 to 237.
 
 ### Added
 
