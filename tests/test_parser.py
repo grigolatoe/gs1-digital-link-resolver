@@ -100,3 +100,31 @@ def test_query_qualifier_and_non_ai_keys_are_not_attributes():
     r = parse("/01/09506000134352?21=XYZ&foo=bar&9999=1")
     assert r.attributes == {}
     assert r.serial_number is None
+
+
+# --- Measure AIs 310n to 369n -------------------------------------------------
+
+
+def test_measure_ais_are_known_data_attributes():
+    from resolver.ai_table import AI_TO_SPEC, AICategory
+    from resolver.compression import _MEASURE_GROUPS
+
+    for group in _MEASURE_GROUPS.split():
+        for n in range(6):
+            spec = AI_TO_SPEC[f"{group}{n}"]
+            assert spec.category is AICategory.ATTRIBUTE
+            assert spec.fixed_length == 6
+    assert "3106" not in AI_TO_SPEC  # n is 0 to 5 only
+    assert "317" + "0" not in AI_TO_SPEC  # 317n is not a measure group
+
+
+def test_measure_ai_in_path_is_an_attribute_not_unknown():
+    r = parse("/01/09506000134352/10/ABC/3103/000189")
+    assert r.attributes == {"3103": "000189"}
+    assert r.unknown_ais == []
+    assert r.as_dict()["3103"] == "000189"
+
+
+def test_measure_ai_in_query_is_an_attribute():
+    r = parse("/01/09506000134352?3103=000189")
+    assert r.attributes == {"3103": "000189"}

@@ -113,6 +113,74 @@ ATTRIBUTES: list[AISpec] = [
     AISpec("90", "internal", "Internal — Mutually Agreed", AICategory.ATTRIBUTE),
 ]
 
+# --- Trade and logistic measures 310n to 369n -------------------------------
+# GS1 General Specifications: the fourth digit n (0 to 5) is the number of
+# decimals in a fixed six-digit value, so 3103 = net weight in kg with three
+# decimals. The 3-digit groups are the same set Table F lists for compression
+# (`compression._MEASURE_GROUPS`). GS1 defines no alpha name for these, so the
+# name is the numeric AI: a path segment or template variable reads "3103".
+_MEASURE_TITLES: dict[str, str] = {
+    "310": "Net weight (kg)",
+    "311": "Length or first dimension (m)",
+    "312": "Width, diameter or second dimension (m)",
+    "313": "Depth, thickness, height or third dimension (m)",
+    "314": "Area (m²)",
+    "315": "Net volume (l)",
+    "316": "Net volume (m³)",
+    "320": "Net weight (lb)",
+    "321": "Length or first dimension (in)",
+    "322": "Length or first dimension (ft)",
+    "323": "Length or first dimension (yd)",
+    "324": "Width, diameter or second dimension (in)",
+    "325": "Width, diameter or second dimension (ft)",
+    "326": "Width, diameter or second dimension (yd)",
+    "327": "Depth, thickness, height or third dimension (in)",
+    "328": "Depth, thickness, height or third dimension (ft)",
+    "329": "Depth, thickness, height or third dimension (yd)",
+    "330": "Logistic weight (kg)",
+    "331": "Length or first dimension, logistics (m)",
+    "332": "Width, diameter or second dimension, logistics (m)",
+    "333": "Depth, thickness, height or third dimension, logistics (m)",
+    "334": "Area, logistics (m²)",
+    "335": "Logistic volume (l)",
+    "336": "Logistic volume (m³)",
+    "337": "Kilograms per square metre",
+    "340": "Logistic weight (lb)",
+    "341": "Length or first dimension, logistics (in)",
+    "342": "Length or first dimension, logistics (ft)",
+    "343": "Length or first dimension, logistics (yd)",
+    "344": "Width, diameter or second dimension, logistics (in)",
+    "345": "Width, diameter or second dimension, logistics (ft)",
+    "346": "Width, diameter or second dimension, logistics (yd)",
+    "347": "Depth, thickness, height or third dimension, logistics (in)",
+    "348": "Depth, thickness, height or third dimension, logistics (ft)",
+    "349": "Depth, thickness, height or third dimension, logistics (yd)",
+    "350": "Area (in²)",
+    "351": "Area (ft²)",
+    "352": "Area (yd²)",
+    "353": "Area, logistics (in²)",
+    "354": "Area, logistics (ft²)",
+    "355": "Area, logistics (yd²)",
+    "356": "Net weight (troy oz)",
+    "357": "Net weight or volume (oz)",
+    "360": "Net volume (qt)",
+    "361": "Net volume (US gal)",
+    "362": "Logistic volume (qt)",
+    "363": "Logistic volume (US gal)",
+    "364": "Net volume (in³)",
+    "365": "Net volume (ft³)",
+    "366": "Net volume (yd³)",
+    "367": "Logistic volume (in³)",
+    "368": "Logistic volume (ft³)",
+    "369": "Logistic volume (yd³)",
+}
+MEASURES: list[AISpec] = [
+    AISpec(f"{group}{n}", f"{group}{n}", f"{title}, {n} decimals", AICategory.ATTRIBUTE, 6)
+    for group, title in _MEASURE_TITLES.items()
+    for n in range(6)
+]
+ATTRIBUTES += MEASURES
+
 # Convenience indexes ---------------------------------------------------------
 ALL_AIS: list[AISpec] = PRIMARIES + QUALIFIERS + ATTRIBUTES
 
