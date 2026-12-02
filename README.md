@@ -241,6 +241,7 @@ below was built and released independently of its outcome.
 | | Milestone |
 |---|---|
 | ✅ | GS1 DL v1.2 URI parser — numeric AI and alpha-coded forms, full DL-compatible AI table |
+| ✅ | Compressed GS1 DL URIs (partially and fully compressed, DL 1.1.4 section 2), decoded before parsing |
 | ✅ | GTIN-14 mod-10 validation, canonical URI generation |
 | ✅ | Routing engine — declarative YAML, prefix/regex/primary-AI/has-qualifier/serial-allowlist clauses |
 | ✅ | RFC 9264 link-set responses with GS1 Web Vocabulary IRIs |

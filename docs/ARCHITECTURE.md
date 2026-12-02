@@ -54,6 +54,28 @@ value position are left verbatim. This avoids the easy bug where a serial
 number that happens to spell `SER` or a lot of value `LOT` gets
 misinterpreted as an alpha-coded AI.
 
+### Compressed URIs
+
+Source: `resolver/compression.py`, written from GS1 Digital Link Standard
+1.1.4, section 2 ([ref.gs1.org](https://ref.gs1.org/standards/digital-link/1.1.4/)).
+
+A compressed URI carries its element strings as a binary string, written in
+the URI-safe base 64 alphabet as the final path segment: either after the
+primary key (`/gtin/05412345000013/EIiDChplbFkzcAMcW5qmg`, partially
+compressed) or alone (`/DgnYUc1gmji3NU0IREGFDTK2LJm`, fully compressed). The
+parser expands it to numeric AI form and parses the result as above, so the
+`GS1ParseResult` is the same as for the uncompressed URI, with
+`compressed=True`. Non-GS1 key/value pairs inside the compressed string join
+the query parameters.
+
+The change is additive. A path that reads as uncompressed (a primary key at
+a key position, counting pairs from the right, flowchart D4) is never
+decompressed, and the fully compressed pattern is only tried when the path
+has no primary key at all. A segment that does not decode strictly (unknown
+header, length above the Table F maximum, non-zero padding) falls through to
+the uncompressed parser, which behaves as before. Only decoding is provided;
+the resolver has no use for an encoder.
+
 ### AI table (DL-compatible subset)
 
 GS1 defines roughly 170 application identifiers in the General Specifications.
@@ -309,11 +331,14 @@ or a verifiable-credentials issuer. The resolver:
   for one approach).
 - Does **not** retain logs of who scanned what — that is a privacy and a
   publisher concern, not a routing concern.
-- Does **not** decode **compressed** GS1 Digital Link URIs (GS1 DL Standard
-  §7) — *scoped out of 1.0*. The compression scheme is substantial and
-  uncompressed URIs are the common case for ESPR DPP data carriers; support may
-  be revisited in a later release (see [ROADMAP.md](../ROADMAP.md)). Only
-  uncompressed (canonical / alpha-coded) URIs are parsed.
+- Does **not** decode EPC binary strings carried in compressed URIs (headers
+  `7A`/`7B`, prefixes `eh`/`ex`, GS1 DL URI Compression Technical Standard for
+  EPC binary strings 1.0.0): that needs the EPC Tag Data Standard tables. Note
+  that GS1 DL 1.1.4 section 2.1 calls the other scheme (the one decoded here)
+  legacy, and approves only the EPC binary forms for open supply chains; it is
+  decoded so that URIs which use it still resolve. Other
+  compressed GS1 Digital Link URIs *are* decoded (see Layer 1, "Compressed
+  URIs"); scoped out of 1.0, added in the release after 1.2.0.
 
 Mixing any of these into a resolver couples it to a particular DPP-platform
 roadmap and limits its usefulness as open infrastructure. The intention is

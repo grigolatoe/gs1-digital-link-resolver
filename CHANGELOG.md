@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Backward compatible: uncompressed URIs parse exactly as before. The only shape
+whose result changes is a partially compressed URI, whose trailing compressed
+segment was previously ignored and is now decoded.
+Test suite 166 to 204.
+
+### Added
+
+- **Compressed GS1 Digital Link URIs** ([#3](https://github.com/grigolatoe/gs1-digital-link-resolver/issues/3)),
+  per GS1 Digital Link Standard 1.1.4 section 2: partially compressed
+  (`/gtin/{gtin}/{segment}`) and fully compressed (`/{segment}`) URIs are
+  expanded to numeric AI form and parsed as before. Covers Table F formats,
+  Table Opt optimisation codes, all five value encodings, the version 1.0
+  header and non-GS1 key/value pairs (returned as query parameters). New
+  module `resolver/compression.py`, no new dependency. `GS1ParseResult` gains
+  `compressed: bool`.
+- Not decoded: EPC binary strings (`eh` / `ex`, GS1 DL URI Compression
+  Technical Standard for EPC binary strings 1.0.0). Such a URI gets a 400 as
+  before.
+
 ## [1.2.0] — "Relay" — 2026-11-01
 
 Backward compatible: a config without the new key behaves exactly as in 1.1.0.

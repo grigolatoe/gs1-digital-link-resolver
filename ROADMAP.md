@@ -74,7 +74,7 @@ hardened for untrusted public traffic.
   source repository, not the schemas themselves. Either way the `schema`/`http`
   validators already work with any operator-supplied schema, so this gates
   nothing.
-- **Compressed DL URI support** — if scoped out of 1.0 above.
+- **Compressed DL URI support.** *(done after 1.2.0: `resolver/compression.py`; EPC binary strings `eh`/`ex` not decoded)*
 - **Native tracing (OpenTelemetry)** — `/metrics` covers the 1.0 observability bar.
 
 ## Non-goals (by design, not roadmap items)

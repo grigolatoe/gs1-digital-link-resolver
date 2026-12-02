@@ -229,3 +229,20 @@ def test_inbound_request_id_is_propagated(client: TestClient) -> None:
     """A caller-supplied X-Request-ID is echoed back (trace continuity)."""
     response = client.get("/healthz", headers={"X-Request-ID": "trace-abc-123"})
     assert response.headers["X-Request-ID"] == "trace-abc-123"
+
+
+def test_compressed_uri_resolves_like_uncompressed(client: TestClient) -> None:
+    """GS1 DL 1.1.4 section 2.8.2: a fully compressed URI routes as its expansion."""
+    b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    # Table Opt 0C = (01) + (21); GTIN as a 47-bit integer; serial "SER123" in
+    # base 64 (encoding 3) with a 5-bit length indicator.
+    bits = "00001100" + format(9780345418913, "047b") + "011" + "00110"
+    bits += "".join(format(b64.index(c), "06b") for c in "SER123")
+    bits += "0" * (-len(bits) % 6)
+    segment = "".join(b64[int(bits[i : i + 6], 2)] for i in range(0, len(bits), 6))
+
+    html = {"Accept": "text/html"}
+    compressed = client.get(f"/{segment}", headers=html, follow_redirects=False)
+    plain = client.get("/01/09780345418913/21/SER123", headers=html, follow_redirects=False)
+    assert compressed.status_code == plain.status_code == 302
+    assert compressed.headers["location"] == plain.headers["location"]
