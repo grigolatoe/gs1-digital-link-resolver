@@ -21,4 +21,4 @@ communication about an incident without their explicit consent.
 ## Maintainer
 
 Edmondo Grigolato — current maintainer and point of contact for Code of
-Conduct enforcement on behalf of Grigolato.IT.
+Conduct enforcement on behalf of OrigoVero B.V.
