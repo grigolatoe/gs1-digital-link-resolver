@@ -296,7 +296,7 @@ Issues and PRs welcome. This project aims to serve the [CIRPASS-2 Community of P
 
 ## Who built this
 
-This resolver is maintained by **[Grigolato.IT](https://www.grigolato.it)** (Almere, Netherlands, KvK 97060658) — the company behind **[OrigoVero](https://www.origovero.com)**, the Digital Product Passport platform with per-unit authenticity, multi-actor on-chain custody, and dual-factor QR + NFC verification.
+This resolver is maintained by **[OrigoVero B.V.](https://www.origovero.com)** (Almere, Netherlands, KvK [KVK-PENDING]), the company behind **OrigoVero**, the Digital Product Passport platform with per-unit authenticity, multi-actor on-chain custody, and dual-factor QR + NFC verification.
 
 OrigoVero serves GS1 Digital Link URIs across multiple EU regulatory streams (wine, batteries, textiles, toys, packaging, construction), and this project is the independently released, self-hostable implementation of that routing layer — built from scratch against the public GS1 standards and licensed Apache 2.0, so any DPP platform, brand, or compliance authority can run it without a commercial dependency.
 
