@@ -226,7 +226,7 @@ validator:
   profile: illustrative-dpp
 ```
 
-**Profiles — bring your own.** There is, as of mid-2026, no canonical machine-readable CIRPASS-2 profile to bundle: CIRPASS-2 publishes data models and architecture docs, not JSON Schemas, and the closest emerging machine-readable standard — the [UN Transparency Protocol (UNTP)](https://untp.unece.org) — is still in pre-stable public review under a copyleft licence. So this repo ships only a small **illustrative, non-normative** profile (`profiles/illustrative-dpp.schema.json`) to exercise the validator; point `schema_path` at your own ESPR/UNTP-aligned schema for real compliance checks. See [`profiles/README.md`](profiles/README.md).
+**Profiles: bring your own.** There is, as of December 2026, no canonical machine-readable CIRPASS-2 profile to bundle: CIRPASS-2 publishes data models and architecture docs, not JSON Schemas, and the closest emerging machine-readable standard, the [UN Transparency Protocol (UNTP)](https://untp.unece.org), has no stable release yet (v0.7.0 is rated for pilots, v0.8.0 is a working version). Its licence is CC BY 4.0 since December 2026, so the wait is for the release, not the licence. So this repo ships only a small **illustrative, non-normative** profile (`profiles/illustrative-dpp.schema.json`) to exercise the validator; point `schema_path` at your own ESPR/UNTP-aligned schema for real compliance checks. See [`profiles/README.md`](profiles/README.md).
 
 Operators can also implement the `Validator` protocol themselves. Validation outcomes are advisory — failures are surfaced in the response but never block resolution; any validator-side error (unreachable endpoint, unparseable body, missing optional dependency) degrades to a soft warning.
 
@@ -281,7 +281,7 @@ below was built and released independently of its outcome.
 | ✅ | DPP validator wire-up — `schema` (live fetch + JSON-Schema) and `http` (external delegate) |
 | ✅ | Deployment / operator guide — [`docs/deployment.md`](docs/deployment.md) |
 | ✅ | Prometheus `/metrics` endpoint (requests, validations, latency, build info) |
-| 🔲 | Bundled normative DPP profile — pending a stable, openly-licensed standard (tracking UNTP) |
+| 🔲 | Bundled normative DPP profile: pending a stable UNTP release (licence is CC BY 4.0 since Dec 2026) |
 
 ## Standards references
 
