@@ -66,14 +66,15 @@ hardened for untrusted public traffic.
 
 ## Deferred to 1.x (explicitly NOT 1.0 blockers)
 
-- **Bundled normative DPP profile** — blocked on a stable, openly-licensed
-  standard. Tracking UNTP (UNECE), still at v0.7.0 and labelled Work in Progress
-  as of September 2026. ⚠️ The licence position here needs re-checking before it
-  is restated: UN/CEFACT publishes its standards under CC BY 4.0, so the earlier
-  "GPL-3.0 precludes vendoring" note may describe only the `uncefact/spec-untp`
-  source repository, not the schemas themselves. Either way the `schema`/`http`
-  validators already work with any operator-supplied schema, so this gates
-  nothing.
+- **Bundled normative DPP profile** (issue #4): blocked on a stable release only.
+  The licence blocker is gone: UNTP (UNECE) was relicensed from GPL-3.0 to
+  CC BY 4.0 on 9 Dec 2026 (commit `e97089ae`, merged to `main` 11 Dec 2026 in
+  `opensource.unicc.org/un/unece/uncefact/spec-untp`), so its schemas may be
+  redistributed here with attribution, under their own licence. What is left:
+  the newest released version is still v0.7.0 ("Pilots"), and the v0.8.0
+  schemas are an untagged working version, a candidate for v1.0.0, last changed
+  2 Dec 2026. The `schema`/`http` validators already work with any
+  operator-supplied schema, so this gates nothing.
 - **Compressed DL URI support.** *(done after 1.2.0: `resolver/compression.py`; EPC binary strings `eh`/`ex` not decoded)*
 - **Native tracing (OpenTelemetry)** — `/metrics` covers the 1.0 observability bar.
 
