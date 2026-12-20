@@ -308,4 +308,4 @@ OrigoVero serves GS1 Digital Link URIs across multiple EU regulatory streams (wi
 
 Apache 2.0 — see [LICENSE](LICENSE).
 
-Copyright 2026 Grigolato.it
+Copyright 2026 OrigoVero B.V.
